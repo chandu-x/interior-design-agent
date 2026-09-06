@@ -86,4 +86,8 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    # Production settings
+    import os
+    port = int(os.environ.get("PORT", 5000))
+    # Increased timeout for AI API calls
+    app.run(host="0.0.0.0", port=port, debug=False, timeout=60)

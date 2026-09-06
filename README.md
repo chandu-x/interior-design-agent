@@ -6,7 +6,9 @@ harness.
 
 ## Live Demo
 
-🚀 **[Try the Live Demo](https://interior-design-agent.onrender.com)**
+🚀 **[Try the Live Demo](https://interior-design-agent-7rct.onrender.com)**
+
+**Note**: The live demo uses Mock mode by default for reliability on free tier hosting. AI mode works but may take 30-60 seconds per request. For best experience, use mock mode or run locally with real AI.
 
 ## What it does
 
