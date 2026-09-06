@@ -26,6 +26,7 @@ def catalog_search(
     room_type: Optional[str] = None,
     max_price: Optional[int] = None,
     in_stock_only: bool = True,
+    in_stock: Optional[bool] = None,  # alias for in_stock_only
     limit: int = 10,
 ) -> list[dict]:
     """Search the catalog. Returns real items only.
@@ -33,6 +34,10 @@ def catalog_search(
     NULL-price items are excluded when a max_price filter is given,
     because we cannot reason about budget for an unpriced item.
     """
+    # Accept both 'in_stock_only' and 'in_stock' for flexibility
+    if in_stock is not None:
+        in_stock_only = in_stock
+    
     # Accept both 'style' and 'style_tags' for flexibility
     style_value = style or style_tags
     
