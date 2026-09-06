@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interior Company · AI Design Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --forest:#173d38; --forest-line:#e4ded2; --terra:#bf6237; --terra-2:#a5522d;
+      --bg:#f4f1ea; --panel:#ffffff; --line:#e8e2d6; --ink:#242c2a;
+      --muted:#767b74; --sage:#eef2ec; --shadow:0 1px 2px rgba(23,61,56,.04),0 8px 24px -18px rgba(23,61,56,.25);
+      --sp:8px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--bg);color:var(--ink);
+      font-family:Inter,-apple-system,Segoe UI,sans-serif;font-size:14px;line-height:1.5;
+      -webkit-font-smoothing:antialiased;}
+    h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em;}
+    button{font:inherit;cursor:pointer;}
+
+    /* ---------- app shell ---------- */
+    .app{display:grid;grid-template-columns:380px 1fr;min-height:100vh;}
+    @media(max-width:900px){.app{grid-template-columns:1fr;}}
+
+    /* ---------- sidebar ---------- */
+    .side{background:var(--panel);border-right:1px solid var(--line);
+      display:flex;flex-direction:column;height:100vh;position:sticky;top:0;}
+    @media(max-width:900px){.side{height:auto;position:static;}}
+    .side .head{padding:20px 24px;border-bottom:1px solid var(--line);
+      display:flex;align-items:center;gap:11px;}
+    .logo{width:34px;height:34px;border-radius:8px;background:var(--forest);color:#fff;
+      display:grid;place-items:center;font-family:Fraunces,serif;font-weight:600;font-size:15px;}
+    .head .name{font-weight:600;font-size:14px;color:var(--forest);line-height:1.2;}
+    .head .name small{display:block;font-weight:400;font-size:11px;color:var(--muted);
+      letter-spacing:.12em;text-transform:uppercase;margin-top:2px;}
+    .side .scroll{overflow-y:auto;flex:1;padding:20px 24px 28px;}
+
+    .section-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;
+      color:var(--muted);font-weight:600;margin-bottom:12px;}
+    .status{margin-top:14px;font-size:12px;padding:8px 12px;border-radius:8px;
+      display:flex;align-items:center;gap:8px;}
+    .status .dot{width:7px;height:7px;border-radius:50%;}
+    .status.live{background:var(--sage);color:var(--forest);}
+    .status.live .dot{background:#3f9d78;}
+    .status.mock{background:#f7ecdf;color:var(--terra-2);}
+    .status.mock .dot{background:var(--terra);}
+
+    /* mode toggle */
+    .toggle{position:relative;display:grid;grid-template-columns:1fr 1fr;
+      background:#f1ede4;border:1px solid var(--line);border-radius:11px;padding:4px;
+      cursor:pointer;user-select:none;height:52px;}
+    .toggle.disabled{opacity:.55;cursor:not-allowed;}
+    .toggle .opt{position:relative;z-index:2;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;font-size:13px;font-weight:600;
+      color:var(--muted);transition:color .2s;line-height:1.1;}
+    .toggle .opt small{font-weight:400;font-size:10px;opacity:.8;margin-top:1px;}
+    .toggle .opt.active{color:#fff;}
+    .toggle .knob{position:absolute;top:4px;left:4px;z-index:1;
+      width:calc(50% - 4px);height:calc(100% - 8px);border-radius:8px;
+      background:var(--terra);transition:transform .22s ease;}
+    .toggle.on .knob{transform:translateX(100%);background:var(--forest);}
+    .mode-note{font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.5;}
+    .mode-note code{background:#eee7db;padding:1px 5px;border-radius:4px;font-size:11px;}
+
+    /* form */
+    label{display:block;font-size:11px;color:var(--muted);margin:16px 0 6px;
+      letter-spacing:.05em;text-transform:uppercase;font-weight:600;}
+    input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);
+      border-radius:9px;font:inherit;background:#fff;color:var(--ink);}
+    input:focus,textarea:focus{outline:none;border-color:var(--forest);
+      box-shadow:0 0 0 3px rgba(23,61,56,.08);}
+    textarea{resize:vertical;min-height:60px;}
+    .row{display:flex;gap:10px;}.row>div{flex:1;}
+    .btn{margin-top:20px;width:100%;background:var(--terra);color:#fff;border:0;
+      padding:12px 18px;border-radius:10px;font-weight:600;transition:background .15s;}
+    .btn:hover{background:var(--terra-2);}
+    .rule{height:1px;background:var(--line);margin:26px 0 4px;}
+
+    /* ---------- main canvas ---------- */
+    .main{padding:0;overflow:auto;}
+    .canvas-head{padding:40px 48px 26px;border-bottom:1px solid var(--line);
+      background:linear-gradient(180deg,#fbf9f4,transparent);}
+    .canvas-head .eyebrow{color:var(--terra);font-size:12px;font-weight:600;
+      letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px;}
+    .canvas-head h1{font-size:32px;line-height:1.12;max-width:20ch;color:var(--forest);}
+    .canvas-head p{margin-top:12px;color:var(--muted);max-width:56ch;font-size:14px;}
+    .content{padding:28px 48px 60px;}
+    @media(max-width:640px){.canvas-head,.content{padding-left:24px;padding-right:24px;}}
+
+    /* sample brief picker */
+    .picker{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+      font:inherit;background:#fff;color:var(--ink);cursor:pointer;
+      appearance:none;-webkit-appearance:none;
+      background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' stroke='%23767b74' stroke-width='1.5' fill='none'/></svg>");
+      background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+    .picker:focus{outline:none;border-color:var(--forest);box-shadow:0 0 0 3px rgba(23,61,56,.08);}
+
+    /* ready / empty state */
+    .empty{border:1px dashed var(--forest-line);border-radius:16px;
+      padding:64px 40px;text-align:center;background:#fbfaf6;
+      display:flex;flex-direction:column;align-items:center;min-height:340px;
+      justify-content:center;}
+    .empty .ico{width:56px;height:56px;border-radius:14px;background:var(--sage);
+      color:var(--forest);display:grid;place-items:center;font-size:26px;margin-bottom:18px;}
+    .empty h3{font-size:20px;color:var(--forest);}
+    .empty p{margin-top:10px;color:var(--muted);max-width:46ch;font-size:14px;}
+    .empty .hints{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:22px;}
+    .empty .hints span{font-size:12.5px;color:var(--forest);font-weight:500;}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="side">
+      <div class="head">
+        <span class="logo">IC</span>
+        <span class="name">Interior Company
+          <small>× Blocks</small></span>
+      </div>
+      <div class="scroll">
+        <div class="section-label">Engine mode</div>
+        <div class="toggle {{ 'on' if ai_mode else '' }} {{ 'disabled' if not has_key else '' }}"
+             id="modeToggle" onclick="toggleMode()">
+          <div class="opt {{ 'active' if not ai_mode else '' }}">Offline<small>rule-based</small></div>
+          <div class="opt {{ 'active' if ai_mode else '' }}">AI<small>Mistral</small></div>
+          <div class="knob"></div>
+        </div>
+        {% if not has_key %}
+          <p class="mode-note">No API key found — AI mode is unavailable. Add a
+             Mistral key in <code>.env</code> to enable it.</p>
+        {% elif ai_mode %}
+          <p class="mode-note">Using real Mistral reasoning (per request).</p>
+        {% else %}
+          <p class="mode-note">Rule-based fallback. Works with no API key; handles
+             known patterns only — not real AI.</p>
+        {% endif %}
+        <input type="hidden" name="mode" id="modeField"
+               value="{{ 'ai' if ai_mode else 'offline' }}" form="pickform">
+
+        <div class="rule"></div>
+
+        <div class="section-label">Load a sample brief</div>
+        <form method="post" id="pickform">
+          <select name="pick_brief" class="picker" onchange="document.getElementById('pickform').submit()">
+            <option value="">Choose from database…</option>
+            {% for b in briefs %}
+              <option value="{{ b.brief_id }}"{% if brief and brief.brief_id==b.brief_id %} selected{% endif %}>
+                {{ b.brief_id }} — {{ b.room_type }} · ₹{{ '{:,}'.format(b.budget_inr) }} · {{ b.style_preference }}
+              </option>
+            {% endfor %}
+          </select>
+        </form>
+
+        <div class="rule"></div>
+
+        <div class="section-label">Or write a brief</div>
+        <form method="post">
+          <label>Room type</label>
+          <input name="room_type" value="{{ brief.room_type if brief else 'Living Room' }}">
+          <div class="row">
+            <div><label>Length (cm)</label><input name="length_cm" value="{{ brief.length_cm if brief else 480 }}"></div>
+            <div><label>Width (cm)</label><input name="width_cm" value="{{ brief.width_cm if brief else 360 }}"></div>
+          </div>
+          <div class="row">
+            <div><label>Budget (₹)</label><input name="budget_inr" value="{{ brief.budget_inr if brief else 250000 }}"></div>
+            <div><label>Style</label><input name="style_preference" value="{{ brief.style_preference if brief else 'Scandinavian' }}"></div>
+          </div>
+          <label>Must-haves</label>
+          <textarea name="must_haves">{{ brief.must_haves if brief else '3-seater sofa, coffee table, TV unit, rug, lighting' }}</textarea>
+          <label>Customer note</label>
+          <textarea name="customer_note">{{ brief.customer_note if brief else 'Calm, bright room for a young couple.' }}</textarea>
+          <input type="hidden" name="mode" id="modeField2"
+                 value="{{ 'ai' if ai_mode else 'offline' }}">
+          <button type="submit" class="btn">Generate design plan</button>
+        </form>
+
+        {% if mock %}
+          <div class="status mock"><span class="dot"></span>Offline mode · rule-based</div>
+        {% else %}
+          <div class="status live"><span class="dot"></span>Live · Mistral AI</div>
+        {% endif %}
+      </div>
+    </aside>
+
+    <!-- ================= MAIN ================= -->
+    <main class="main">
+      <div class="canvas-head">
+        <div class="eyebrow">AI Design Agent</div>
+        <h1>A budget-fit plan from the real catalog.</h1>
+        <p>Real products, within budget, sized to the room — with an honest note
+           when a request can't be met. Pick a sample brief below or write your own.</p>
+      </div>
+
+      <div class="content">
+        {% if result %}
+          {% include "_result.html" %}
+        {% else %}
+          <div class="empty">
+            <div class="ico">✎</div>
+            <h3>Your design plan will appear here</h3>
+            <p>Load a sample brief or fill in the form on the left, then generate a
+               plan. You'll see an itemised Bill of Quantities, budget tracking, a
+               room-fit check, and the agent's reasoning.</p>
+            <div class="hints">
+              <span>✓ Real catalog only</span>
+              <span>✓ Never over budget</span>
+              <span>✓ Honest when it can't</span>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </main>
+  </div>
+  <script>
+    var HAS_KEY = {{ 'true' if has_key else 'false' }};
+    function toggleMode(){
+      if(!HAS_KEY) return;                 // can't switch to AI without a key
+      var t = document.getElementById('modeToggle');
+      var ai = !t.classList.contains('on');
+      t.classList.toggle('on', ai);
+      var v = ai ? 'ai' : 'offline';
+      document.querySelectorAll('#modeField,#modeField2').forEach(function(f){ f.value = v; });
+      // reflect active labels immediately
+      var opts = t.querySelectorAll('.opt');
+      opts[0].classList.toggle('active', !ai);
+      opts[1].classList.toggle('active', ai);
+    }
+  </script>
+</body>
+</html>

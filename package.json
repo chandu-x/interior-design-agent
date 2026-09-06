@@ -1,0 +1,12 @@
+{
+  "name": "interior-design-agent",
+  "version": "1.0.0",
+  "description": "AI-powered interior design agent for living rooms",
+  "main": "wsgi.py",
+  "scripts": {
+    "start": "gunicorn wsgi:app"
+  },
+  "engines": {
+    "python": ">=3.9"
+  }
+}

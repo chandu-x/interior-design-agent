@@ -1,0 +1,159 @@
+<style>
+  .back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);
+    font-size:12.5px;text-decoration:none;margin-bottom:18px;font-weight:500;}
+  .back:hover{color:var(--terra);}
+
+  .result{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    overflow:hidden;box-shadow:var(--shadow);max-width:760px;}
+  .r-head{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;justify-content:space-between;gap:12px;}
+  .r-head .t{display:flex;flex-direction:column;gap:2px;}
+  .r-head .t .id{font-family:Fraunces,serif;font-size:18px;color:var(--forest);}
+  .r-head .t .sub{font-size:12px;color:var(--muted);}
+  .pill{font-size:11.5px;font-weight:600;padding:6px 12px;border-radius:999px;
+    letter-spacing:.02em;white-space:nowrap;}
+  .pill.plan{background:var(--sage);color:var(--forest);}
+  .pill.decline{background:#f7ecdf;color:var(--terra-2);}
+  .r-body{padding:22px 24px 24px;}
+
+  table{width:100%;border-collapse:collapse;}
+  thead th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+    text-align:left;padding:0 8px 10px;border-bottom:1px solid var(--line);font-weight:600;}
+  tbody td{padding:12px 8px;border-bottom:1px solid var(--line);font-size:14px;}
+  tbody tr:last-child td{border-bottom:0;}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;}
+
+  .meter{margin:20px 0 4px;}
+  .meter .track{height:10px;background:#efe9dd;border-radius:999px;overflow:hidden;}
+  .meter .fill{height:100%;background:var(--forest);border-radius:999px;transition:width .3s;}
+  .meter.over .fill{background:var(--terra);}
+  .meter .nums{display:flex;justify-content:space-between;font-size:13.5px;margin-top:10px;}
+  .meter .nums .tot{font-family:Fraunces,serif;color:var(--forest);}
+  .remain{color:var(--forest);font-weight:600;}
+  .overby{color:var(--terra-2);font-weight:600;}
+
+  .flags{margin-top:16px;padding:11px 14px;background:#fbf3ea;border:1px solid #efdcc7;
+    border-radius:9px;font-size:12.5px;color:var(--terra-2);line-height:1.6;}
+  .rationale{margin-top:18px;padding:16px 18px;background:var(--sage);border-radius:10px;}
+  .rationale .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;
+    color:var(--forest);font-weight:600;margin-bottom:6px;}
+  .rationale p{font-size:13.5px;color:var(--ink);margin:0.4em 0;}
+  .rationale .prose{font-size:13.5px;color:var(--ink);}
+  .rationale .prose h1,.rationale .prose h2,.rationale .prose h3,
+  .rationale .prose h4{font-family:Fraunces,serif;color:var(--forest);
+    font-size:14px;margin:0.8em 0 0.3em;}
+  .rationale .prose ul,.rationale .prose ol{margin:0.4em 0;padding-left:1.3em;}
+  .rationale .prose li{margin:0.2em 0;}
+  .rationale .prose strong{color:var(--forest);}
+
+  .decline-card{display:flex;gap:14px;align-items:flex-start;}
+  .decline-card .ico{width:36px;height:36px;border-radius:9px;background:#f7ecdf;
+    color:var(--terra);display:grid;place-items:center;font-size:19px;flex:none;
+    font-family:Fraunces,serif;font-weight:600;}
+  .decline-card .txt{font-size:14.5px;color:var(--ink);line-height:1.6;}
+  .decline-card .txt h3{font-family:Fraunces,serif;font-size:17px;color:var(--forest);margin:1em 0 0.5em;}
+  .decline-card .txt h4{font-family:Fraunces,serif;font-size:15px;color:var(--forest);margin:1em 0 0.4em;}
+  .decline-card .txt p{margin:0.5em 0;}
+  .decline-card .txt ul,.decline-card .txt ol{margin:0.5em 0;padding-left:1.5em;}
+  .decline-card .txt li{margin:0.3em 0;}
+  .decline-card .txt table{width:100%;border-collapse:collapse;margin:1em 0;font-size:13px;}
+  .decline-card .txt th,.decline-card .txt td{border:1px solid var(--line);padding:8px 10px;text-align:left;}
+  .decline-card .txt th{background:var(--sage);font-weight:600;color:var(--forest);}
+  .decline-card .txt hr{border:0;border-top:1px solid var(--line);margin:1.5em 0;}
+  .decline-card .txt strong{color:var(--forest);font-weight:600;}
+
+  details.trace{margin-top:18px;max-width:760px;}
+  details.trace summary{cursor:pointer;font-size:11.5px;color:var(--muted);
+    letter-spacing:.06em;text-transform:uppercase;font-weight:600;list-style:none;}
+  details.trace summary::-webkit-details-marker{display:none;}
+  details.trace summary::before{content:"▸ ";color:var(--terra);}
+  details.trace[open] summary::before{content:"▾ ";}
+  .steps{margin-top:12px;display:flex;flex-direction:column;gap:7px;}
+  .step{display:flex;gap:10px;align-items:flex-start;font-size:12px;
+    font-family:ui-monospace,Menlo,monospace;color:#4a534f;background:#fff;
+    border:1px solid var(--line);border-radius:8px;padding:9px 12px;word-break:break-word;}
+  .step .n{background:var(--forest);color:#fff;width:19px;height:19px;border-radius:50%;
+    display:grid;place-items:center;font-size:10.5px;flex:none;font-family:Inter;font-weight:600;}
+  .step .tool{color:var(--terra-2);font-weight:600;}
+</style>
+
+<a class="back" href="/">← New brief</a>
+
+<div class="result">
+  <div class="r-head">
+    <div class="t">
+      <span class="id">{{ brief.brief_id }}</span>
+      <span class="sub">{{ brief.room_type }} · {{ brief.length_cm }}×{{ brief.width_cm }} cm
+        · ₹{{ '{:,}'.format(brief.budget_inr) }} · {{ brief.style_preference }}</span>
+    </div>
+    {% if result.is_plan %}<span class="pill plan">✓ Design plan</span>
+    {% else %}<span class="pill decline">⚑ Honest advisory</span>{% endif %}
+  </div>
+  <div class="r-body">
+    {% if result.is_plan and result.boq %}
+      {% set b = result.boq %}
+      <table>
+        <thead><tr><th>Item</th><th class="num">Price</th>
+          <th class="num">Running total</th></tr></thead>
+        <tbody>
+          {% set ns = namespace(run=0) %}
+          {% for li in b.line_items %}
+            {% set ns.run = ns.run + li.price_inr %}
+            <tr>
+              <td>{{ li.name }}</td>
+              <td class="num">₹{{ '{:,}'.format(li.price_inr) }}</td>
+              <td class="num">₹{{ '{:,}'.format(ns.run) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% set pct = (b.total_inr / b.budget_inr * 100) if b.budget_inr else 0 %}
+      <div class="meter {{ 'over' if not b.within_budget else '' }}">
+        <div class="track"><div class="fill" style="width:{{ [pct,100]|min }}%"></div></div>
+        <div class="nums">
+          <span><span class="tot">₹{{ '{:,}'.format(b.total_inr) }}</span>
+            of ₹{{ '{:,}'.format(b.budget_inr) }}</span>
+          {% if b.within_budget %}
+            <span class="remain">₹{{ '{:,}'.format(b.remaining_inr) }} remaining</span>
+          {% else %}
+            <span class="overby">over by ₹{{ '{:,}'.format(-b.remaining_inr) }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if b.unpriced_items or b.out_of_stock_items %}
+        <div class="flags">
+          {% if b.unpriced_items %}⚠ Unpriced items excluded from total: {{ b.unpriced_items|join(', ') }}<br>{% endif %}
+          {% if b.out_of_stock_items %}⚠ Out of stock (lead time applies): {{ b.out_of_stock_items|join(', ') }}{% endif %}
+        </div>
+      {% endif %}
+
+      {% if result.narrative %}
+      <div class="rationale">
+        <div class="lbl">Rationale &amp; trade-offs</div>
+        <div class="prose">{{ result.narrative|md }}</div>
+      </div>
+      {% endif %}
+    {% else %}
+      <div class="decline-card">
+        <div class="ico">!</div>
+        <div class="txt">{{ result.final_text|md }}</div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<details class="trace">
+  <summary>Agent reasoning · {{ result.tool_calls|length }} tool call(s)</summary>
+  <div class="steps">
+    {% for tc in result.tool_calls %}
+      <div class="step"><span class="n">{{ loop.index }}</span>
+        <span><span class="tool">{{ tc.name }}</span> {{ tc.arguments }}</span></div>
+    {% endfor %}
+    {% if not result.tool_calls %}
+      <div class="step"><span class="n">–</span>
+        <span>Declined directly from the brief — no tools required.</span></div>
+    {% endif %}
+  </div>
+</details>
