@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: interior-design-agent
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app
+    envVars:
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: AGENT_MODEL
+        value: ministral-8b-latest
+      - key: JUDGE_MODEL
+        value: ministral-8b-latest
+      - key: USE_MOCK
+        value: "false"
+      - key: MIN_API_INTERVAL_S
+        value: "1.5"
+      - key: PYTHON_VERSION
+        value: 3.13.0

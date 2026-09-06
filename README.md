@@ -4,6 +4,10 @@ An agentic AI that turns a customer's **living-room** brief into a budget-fit
 design plan using only real catalog products, then proves it works with an eval
 harness.
 
+## Live Demo
+
+🚀 **[Try the Live Demo](https://interior-design-agent.onrender.com)**
+
 ## What it does
 
 Given a room brief (room, size, budget, style, must-haves), the agent:
@@ -38,6 +42,16 @@ cp .env.example .env
 pip install mistralai
 python -m eval.harness    # same harness, now against the real model
 ```
+
+## Deploy to Render (One-Click)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/YOUR_USERNAME/interior-design-agent)
+
+**Steps:**
+1. Click the Deploy button above
+2. Create a free Render account
+3. Add your `MISTRAL_API_KEY` in the environment variables
+4. Deploy! Your app will be live at `https://your-app-name.onrender.com`
 
 ## The three tools (in `agent/tools.py`)
 
