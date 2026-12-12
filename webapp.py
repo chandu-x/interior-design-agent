@@ -5,10 +5,13 @@ Run:
     python webapp.py
     open http://127.0.0.1:5000
 """
+import logging
 import markdown
 
 from flask import Flask, render_template, request
 from markupsafe import Markup
+
+logging.basicConfig(level=logging.INFO)
 
 from agent.core import run_agent
 from agent import tools
@@ -67,19 +70,29 @@ def index():
 
     result = brief = None
     if request.method == "POST":
-        picked = request.form.get("pick_brief")
-        if picked:
-            brief = tools.get_brief(picked)
-        else:
-            brief = _brief_from_form(request.form)
-        agent_result = run_agent(brief, force_mock=force_mock)
-        result = {
-            "final_text": agent_result.final_text,
-            "narrative": _narrative(agent_result.final_text),
-            "is_plan": agent_result.is_plan(),
-            "boq": agent_result.boq(),
-            "tool_calls": agent_result.tool_calls,
-        }
+        try:
+            picked = request.form.get("pick_brief")
+            if picked:
+                brief = tools.get_brief(picked)
+            else:
+                brief = _brief_from_form(request.form)
+            agent_result = run_agent(brief, force_mock=force_mock)
+            result = {
+                "final_text": agent_result.final_text,
+                "narrative": _narrative(agent_result.final_text),
+                "is_plan": agent_result.is_plan(),
+                "boq": agent_result.boq(),
+                "tool_calls": agent_result.tool_calls,
+            }
+        except Exception as e:
+            logging.exception("Agent error")
+            result = {
+                "final_text": f"Error: {e}",
+                "narrative": f"An error occurred: {e}",
+                "is_plan": False,
+                "boq": None,
+                "tool_calls": [],
+            }
     return render_template("index.html", briefs=briefs, result=result,
                            brief=brief, mock=force_mock,
                            has_key=HAS_KEY, ai_mode=effective_ai)
