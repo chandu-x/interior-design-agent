@@ -12,7 +12,7 @@ services:
       - key: JUDGE_MODEL
         value: ministral-8b-latest
       - key: USE_MOCK
-        value: "false"
+        value: "true"
       - key: MIN_API_INTERVAL_S
         value: "1.5"
       - key: PYTHON_VERSION

@@ -1,1 +1,1 @@
-web: gunicorn --timeout 60 --workers 1 --threads 1 wsgi:app
+web: gunicorn --timeout 120 --workers 1 --threads 2 wsgi:app

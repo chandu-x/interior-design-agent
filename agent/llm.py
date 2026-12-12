@@ -36,7 +36,7 @@ def _is_rate_limit(err) -> bool:
 
 def _with_backoff(fn):
     """Call fn(), retrying with exponential backoff on rate-limit errors."""
-    delay = 2.0
+    delay = 1.0
     for attempt in range(_MAX_RETRIES):
         _throttle()
         try:
@@ -44,7 +44,8 @@ def _with_backoff(fn):
         except Exception as e:  # noqa: BLE001 - we re-raise non-rate-limit errors
             if not _is_rate_limit(e) or attempt == _MAX_RETRIES - 1:
                 raise
-            time.sleep(delay)
+            sleep_time = min(delay, 10.0)   # cap at 10s so gunicorn doesn't kill worker
+            time.sleep(sleep_time)
             delay *= 2
     raise LLMError("exceeded retries")
 
