@@ -8,7 +8,7 @@ from . import llm
 from .prompts import SYSTEM_PROMPT
 from .tool_specs import TOOL_SCHEMAS, run_tool
 
-MAX_STEPS = 15
+MAX_STEPS = 8  # keep API calls low for free-tier rate limits
 
 
 @dataclass

@@ -29,9 +29,12 @@ _last_call_ts = [0.0]
 
 
 def _throttle():
+    """Enforce minimum gap between API calls to stay under free-tier RPS limit."""
     gap = time.monotonic() - _last_call_ts[0]
     if gap < _MIN_INTERVAL_S:
-        time.sleep(_MIN_INTERVAL_S - gap)
+        wait = _MIN_INTERVAL_S - gap
+        logger.debug("Throttling: sleeping %.2fs before next API call", wait)
+        time.sleep(wait)
     _last_call_ts[0] = time.monotonic()
 
 
