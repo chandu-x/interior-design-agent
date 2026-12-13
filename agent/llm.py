@@ -44,32 +44,17 @@ def _is_rate_limit(err) -> bool:
 
 
 def _with_backoff(fn):
-    """Retry fn() on rate-limit errors with exponential backoff.
-    
-    Returns (result, rate_limited) where rate_limited=True means
-    all retries were exhausted and caller should fall back to mock.
-    """
-    delay = 2.0
-    last_err = None
-    for attempt in range(_MAX_RETRIES):
-        _throttle()
-        try:
-            return fn(), False
-        except Exception as e:
-            if not _is_rate_limit(e):
-                raise  # non-rate-limit errors bubble up immediately
-            last_err = e
-            wait = min(delay, 20.0)  # cap sleep so gunicorn worker stays alive
-            logger.warning(
-                "Mistral rate limit hit (attempt %d/%d), waiting %.1fs ...",
-                attempt + 1, _MAX_RETRIES, wait
-            )
-            time.sleep(wait)
-            delay *= 2
-
-    # All retries exhausted — signal caller to fall back to mock
-    logger.error("Mistral rate limit: all %d retries exhausted. Falling back to mock mode.", _MAX_RETRIES)
-    return None, True
+    """Try fn() once. On rate-limit, return (None, True) immediately so the
+    caller can fall back to mock — no sleeping that would trigger Gunicorn's
+    worker abort (SIGABRT -> SystemExit)."""
+    _throttle()
+    try:
+        return fn(), False
+    except Exception as e:
+        if _is_rate_limit(e):
+            logger.warning("Mistral rate limit hit — falling back to mock immediately.")
+            return None, True
+        raise  # non-rate-limit errors bubble up normally
 
 
 def _use_mock(force_mock=None):
