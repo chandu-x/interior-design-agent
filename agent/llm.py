@@ -3,23 +3,29 @@
 Real mode: calls Mistral chat completions with tool-calling.
 Mock mode: a scripted planner that mimics the agent loop deterministically,
 so the full system (tools + loop + evals) runs with no API key.
+
+Rate-limit strategy:
+- Space calls out by MIN_API_INTERVAL_S between requests.
+- On 429, retry up to _MAX_RETRIES times with exponential backoff (capped at 20s).
+- If all retries are exhausted, automatically fall back to mock mode so the
+  user always gets a valid answer instead of a 500 error.
 """
+import logging
 import time
 
 from .config import USE_MOCK, MISTRAL_API_KEY, AGENT_MODEL, MIN_API_INTERVAL_S
+
+logger = logging.getLogger(__name__)
 
 
 class LLMError(RuntimeError):
     pass
 
 
-# --- Rate-limit handling ---------------------------------------------------
-# Mistral's free tier is roughly 1 request/second. The agent makes several
-# calls per brief and the eval runs many briefs, so we (a) space calls out and
-# (b) retry with exponential backoff on 429 / rate-limit errors.
-_MIN_INTERVAL_S = MIN_API_INTERVAL_S   # minimum gap between real API calls
-_MAX_RETRIES = 5
-_last_call_ts = [0.0]          # mutable holder for the last call timestamp
+# Rate-limit handling
+_MIN_INTERVAL_S = MIN_API_INTERVAL_S
+_MAX_RETRIES = 4
+_last_call_ts = [0.0]
 
 
 def _throttle():
@@ -35,19 +41,32 @@ def _is_rate_limit(err) -> bool:
 
 
 def _with_backoff(fn):
-    """Call fn(), retrying with exponential backoff on rate-limit errors."""
-    delay = 1.0
+    """Retry fn() on rate-limit errors with exponential backoff.
+    
+    Returns (result, rate_limited) where rate_limited=True means
+    all retries were exhausted and caller should fall back to mock.
+    """
+    delay = 2.0
+    last_err = None
     for attempt in range(_MAX_RETRIES):
         _throttle()
         try:
-            return fn()
-        except Exception as e:  # noqa: BLE001 - we re-raise non-rate-limit errors
-            if not _is_rate_limit(e) or attempt == _MAX_RETRIES - 1:
-                raise
-            sleep_time = min(delay, 10.0)   # cap at 10s so gunicorn doesn't kill worker
-            time.sleep(sleep_time)
+            return fn(), False
+        except Exception as e:
+            if not _is_rate_limit(e):
+                raise  # non-rate-limit errors bubble up immediately
+            last_err = e
+            wait = min(delay, 20.0)  # cap sleep so gunicorn worker stays alive
+            logger.warning(
+                "Mistral rate limit hit (attempt %d/%d), waiting %.1fs ...",
+                attempt + 1, _MAX_RETRIES, wait
+            )
+            time.sleep(wait)
             delay *= 2
-    raise LLMError("exceeded retries")
+
+    # All retries exhausted — signal caller to fall back to mock
+    logger.error("Mistral rate limit: all %d retries exhausted. Falling back to mock mode.", _MAX_RETRIES)
+    return None, True
 
 
 def _use_mock(force_mock=None):
@@ -61,18 +80,35 @@ def _use_mock(force_mock=None):
 
 
 def chat(messages, tools=None, model=None, temperature=0.2, force_mock=None):
-    """Return a Mistral-style response message dict with optional tool_calls."""
+    """Return a Mistral-style response message dict with optional tool_calls.
+    
+    If the real API hits rate limits after all retries, automatically falls
+    back to mock mode so the user always gets a response.
+    """
     if _use_mock(force_mock):
         from .mock_llm import mock_chat
         return mock_chat(messages, tools)
-    return _real_chat(messages, tools, model or AGENT_MODEL, temperature)
+    
+    result, rate_limited = _real_chat(messages, tools, model or AGENT_MODEL, temperature)
+    
+    if rate_limited:
+        # Graceful fallback: run mock instead of returning 500
+        logger.info("Falling back to mock_chat due to rate limiting.")
+        from .mock_llm import mock_chat
+        msg = mock_chat(messages, tools)
+        # Inject a note so the user knows what happened
+        if msg.get("content") and not msg.get("tool_calls"):
+            msg["content"] = (
+                "⚠️ *AI mode temporarily unavailable due to API rate limits — "
+                "showing rule-based response instead.*\n\n" + msg["content"]
+            )
+        return msg
+    
+    return result
 
 
 def _to_sdk_messages(messages):
-    """Our internal dicts are already Mistral-compatible, but assistant turns
-    that carry tool_calls must include the tool_calls in SDK shape. We pass
-    role/content/tool_calls/tool_call_id/name through as plain dicts, which the
-    Mistral SDK accepts."""
+    """Convert internal message dicts to Mistral SDK format."""
     sdk = []
     for m in messages:
         d = {"role": m["role"], "content": m.get("content", "") or ""}
@@ -91,18 +127,25 @@ def _to_sdk_messages(messages):
 
 
 def _real_chat(messages, tools, model, temperature):
+    """Call Mistral API. Returns (response_dict, rate_limited_bool)."""
     try:
         from mistralai.client import Mistral
     except ImportError as e:
         raise LLMError("mistralai not installed; pip install mistralai") from e
+
     client = Mistral(api_key=MISTRAL_API_KEY)
-    resp = _with_backoff(lambda: client.chat.complete(
+
+    resp, rate_limited = _with_backoff(lambda: client.chat.complete(
         model=model,
         messages=_to_sdk_messages(messages),
         tools=tools,
         tool_choice="auto",
         temperature=temperature,
     ))
+
+    if rate_limited:
+        return None, True
+
     msg = resp.choices[0].message
     out = {"role": "assistant", "content": msg.content or ""}
     if msg.tool_calls:
@@ -114,7 +157,7 @@ def _real_chat(messages, tools, model, temperature):
             }
             for tc in msg.tool_calls
         ]
-    return out
+    return out, False
 
 
 def judge(prompt, model=None, force_mock=None):
@@ -125,9 +168,12 @@ def judge(prompt, model=None, force_mock=None):
     from .config import JUDGE_MODEL
     from mistralai.client import Mistral
     client = Mistral(api_key=MISTRAL_API_KEY)
-    resp = _with_backoff(lambda: client.chat.complete(
+    resp, rate_limited = _with_backoff(lambda: client.chat.complete(
         model=model or JUDGE_MODEL,
         messages=[{"role": "user", "content": prompt}],
         temperature=0.0,
     ))
+    if rate_limited:
+        from .mock_llm import mock_judge
+        return mock_judge(prompt)
     return resp.choices[0].message.content
